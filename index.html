@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego de Enlazar - Seguridad Minera</title>
+<style>
+:root{
+  --yellow:#f6b21a;
+  --black:#111;
+  --dark:#1b1b1b;
+  --green:#2e7d32;
+  --red:#c62828;
+  --white:#fff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial, Helvetica, sans-serif;
+  background:linear-gradient(135deg,#0c0c0c,#2a1c00);
+  color:white;
+}
+.app{
+  max-width:1100px;
+  margin:auto;
+  padding:18px;
+  min-height:100vh;
+}
+.card{
+  background:#181818;
+  border:2px solid var(--yellow);
+  border-radius:22px;
+  padding:24px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+h1{
+  color:var(--yellow);
+  text-align:center;
+  text-transform:uppercase;
+}
+.subtitle{
+  text-align:center;
+  color:#ddd;
+}
+.badge{
+  display:block;
+  width:max-content;
+  margin:0 auto 12px auto;
+  background:var(--yellow);
+  color:#211500;
+  font-weight:bold;
+  padding:8px 14px;
+  border-radius:20px;
+}
+input{
+  width:100%;
+  padding:14px;
+  margin:10px 0;
+  border-radius:12px;
+  border:2px solid #555;
+  font-size:16px;
+}
+button{
+  border:none;
+  border-radius:14px;
+  padding:13px 18px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+  margin:8px 4px;
+}
+.btn-main{background:var(--yellow); color:#211500;}
+.btn-secondary{background:#333; color:white; border:1px solid #666;}
+.btn-danger{background:var(--red); color:white;}
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-bottom:15px;
+}
+.scorebox{
+  background:#252525;
+  border:1px solid #555;
+  border-radius:14px;
+  padding:10px 14px;
+  font-weight:bold;
+}
+.game{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px;
+}
+.column-title{
+  color:var(--yellow);
+  font-weight:bold;
+  text-align:center;
+  margin-bottom:10px;
+  font-size:20px;
+}
+.item{
+  background:#262626;
+  border:2px solid #555;
+  padding:14px;
+  border-radius:14px;
+  margin:10px 0;
+  cursor:pointer;
+  transition:.2s;
+}
+.item:hover{
+  border-color:var(--yellow);
+}
+.item.selected{
+  background:#4a3500;
+  border-color:var(--yellow);
+}
+.item.correct{
+  background:#153d1c;
+  border-color:var(--green);
+  cursor:not-allowed;
+}
+.item.wrong{
+  background:#4a1414;
+  border-color:var(--red);
+}
+.result{
+  text-align:center;
+}
+.bigscore{
+  font-size:56px;
+  font-weight:bold;
+  color:var(--yellow);
+}
+.review{
+  background:#252525;
+  border-left:6px solid var(--yellow);
+  padding:12px;
+  border-radius:12px;
+  margin:10px 0;
+}
+.footer{
+  text-align:center;
+  color:#aaa;
+  font-size:13px;
+  margin-top:20px;
+}
+@media(max-width:800px){
+  .game{grid-template-columns:1fr;}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <div id="screen" class="card">
+    <span class="badge">JUEGO INTERACTIVO</span>
+    <h1>Enlaza el concepto con su respuesta</h1>
+    <p class="subtitle">
+      Actividad de seguridad minera: peligros, riesgos, actos inseguros, inspección y operación segura.
+    </p>
+    <input id="studentName" placeholder="Nombre del participante">
+    <div style="text-align:center">
+      <button class="btn-main" onclick="startGame()">Iniciar juego</button>
+    </div>
+    <p class="subtitle">
+      Selecciona una palabra de la izquierda y luego su definición correcta a la derecha.
+    </p>
+  </div>
+
+  <div class="footer">
+    La seguridad no es una opción, es una responsabilidad.
+  </div>
+</div>
+
+<script>
+const pairs = [
+  {
+    term:"Peligro",
+    def:"Fuente o condición con potencial de causar daño."
+  },
+  {
+    term:"Riesgo",
+    def:"Combinación entre probabilidad y consecuencia."
+  },
+  {
+    term:"Acto inseguro",
+    def:"Comportamiento de una persona que puede causar un accidente."
+  },
+  {
+    term:"Condición insegura",
+    def:"Situación física del área o equipo que puede generar daño."
+  },
+  {
+    term:"Toma 5",
+    def:"Herramienta para identificar peligros y controles antes de iniciar una tarea."
+  },
+  {
+    term:"ASST",
+    def:"Análisis de Salúd y Seguridad en el Trabajo."
+  },
+  {
+    term:"Inspección preoperacional",
+    def:"Revisión del equipo antes de ponerlo en operación."
+  },
+  {
+    term:"Punto ciego",
+    def:"Zona que el operador no puede ver desde la cabina."
+  },
+  {
+    term:"Accidente",
+    def:"Evento no deseado que produce lesión, daño o pérdida."
+  },
+  {
+    term:"CAS",
+    def:"Sistema de prevención de colisiones."
+  }
+];
+
+let shuffledTerms=[];
+let shuffledDefs=[];
+let selectedTerm=null;
+let selectedDef=null;
+let correct=0;
+let attempts=0;
+let student="";
+let matched = new Set();
+
+function shuffle(arr){
+  return [...arr].sort(()=>Math.random()-0.5);
+}
+
+function startGame(){
+  student=document.getElementById("studentName").value.trim();
+
+  if(!student){
+    alert("Escribe el nombre del participante.");
+    return;
+  }
+
+  shuffledTerms=shuffle(pairs);
+  shuffledDefs=shuffle(pairs);
+  selectedTerm=null;
+  selectedDef=null;
+  correct=0;
+  attempts=0;
+  matched=new Set();
+
+  renderGame();
+}
+
+function renderGame(){
+  document.getElementById("screen").innerHTML=`
+    <div class="topbar">
+      <div class="scorebox">Participante: ${student}</div>
+      <div class="scorebox">Aciertos: <span id="correct">${correct}</span>/10</div>
+      <div class="scorebox">Intentos: <span id="attempts">${attempts}</span></div>
+    </div>
+
+    <h1>Enlaza palabras con respuestas</h1>
+
+    <p class="subtitle">
+      Haz clic en un concepto y luego en su definición correcta.
+    </p>
+
+    <div class="game">
+      <div>
+        <div class="column-title">CONCEPTOS</div>
+        ${shuffledTerms.map((p,i)=>`
+          <div class="item" id="term-${i}" onclick="selectTerm(${i})">
+            ${p.term}
+          </div>
+        `).join("")}
+      </div>
+
+      <div>
+        <div class="column-title">RESPUESTAS</div>
+        ${shuffledDefs.map((p,i)=>`
+          <div class="item" id="def-${i}" onclick="selectDef(${i})">
+            ${p.def}
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:15px">
+      <button class="btn-secondary" onclick="resetGame()">Reiniciar</button>
+    </div>
+  `;
+}
+
+function selectTerm(i){
+  const termObj=shuffledTerms[i];
+
+  if(matched.has(termObj.term)) return;
+
+  selectedTerm=i;
+
+  document.querySelectorAll('[id^="term-"]').forEach(el=>{
+    if(!el.classList.contains("correct")){
+      el.classList.remove("selected");
+    }
+  });
+
+  document.getElementById("term-"+i).classList.add("selected");
+
+  checkPair();
+}
+
+function selectDef(i){
+  const defObj=shuffledDefs[i];
+
+  if(matched.has(defObj.term)) return;
+
+  selectedDef=i;
+
+  document.querySelectorAll('[id^="def-"]').forEach(el=>{
+    if(!el.classList.contains("correct")){
+      el.classList.remove("selected");
+    }
+  });
+
+  document.getElementById("def-"+i).classList.add("selected");
+
+  checkPair();
+}
+
+function checkPair(){
+  if(selectedTerm===null || selectedDef===null) return;
+
+  attempts++;
+
+  const termObj=shuffledTerms[selectedTerm];
+  const defObj=shuffledDefs[selectedDef];
+
+  const termEl=document.getElementById("term-"+selectedTerm);
+  const defEl=document.getElementById("def-"+selectedDef);
+
+  if(termObj.term===defObj.term){
+    correct++;
+    matched.add(termObj.term);
+
+    termEl.classList.remove("selected");
+    defEl.classList.remove("selected");
+
+    termEl.classList.add("correct");
+    defEl.classList.add("correct");
+  }else{
+    termEl.classList.add("wrong");
+    defEl.classList.add("wrong");
+
+    setTimeout(()=>{
+      termEl.classList.remove("wrong","selected");
+      defEl.classList.remove("wrong","selected");
+    },700);
+  }
+
+  selectedTerm=null;
+  selectedDef=null;
+
+  document.getElementById("correct").textContent=correct;
+  document.getElementById("attempts").textContent=attempts;
+
+  if(correct===10){
+    setTimeout(showResult,500);
+  }
+}
+
+function showResult(){
+  let efficiency = Math.max(0, Math.round((10/attempts)*100));
+
+  let level="Requiere refuerzo";
+
+  if(efficiency>=90){
+    level="Excelente";
+  }else if(efficiency>=75){
+    level="Bueno";
+  }else if(efficiency>=60){
+    level="Aceptable";
+  }
+
+  document.getElementById("screen").className="card result";
+
+  document.getElementById("screen").innerHTML=`
+    <span class="badge">RESULTADO DEL JUEGO</span>
+
+    <h1>${student}</h1>
+
+    <div class="bigscore">${efficiency}%</div>
+
+    <h2>Nivel: ${level}</h2>
+
+    <p>Completaste 10 enlaces en ${attempts} intentos.</p>
+
+    <button class="btn-main" onclick="showAnswers()">Ver respuestas</button>
+    <button class="btn-secondary" onclick="window.print()">Imprimir resultado</button>
+    <button class="btn-danger" onclick="resetGame()">Jugar otra vez</button>
+  `;
+}
+
+function showAnswers(){
+  document.getElementById("screen").className="card";
+
+  document.getElementById("screen").innerHTML=`
+    <h1>Respuestas correctas</h1>
+
+    <p><b>Participante:</b> ${student}</p>
+
+    ${pairs.map((p,i)=>`
+      <div class="review">
+        <b>${i+1}. ${p.term}</b><br>
+        ${p.def}
+      </div>
+    `).join("")}
+
+    <div style="text-align:center">
+      <button class="btn-secondary" onclick="window.print()">Imprimir</button>
+      <button class="btn-danger" onclick="resetGame()">Reiniciar</button>
+    </div>
+  `;
+}
+
+function resetGame(){
+  location.reload();
+}
+</script>
+</body>
+</html>
